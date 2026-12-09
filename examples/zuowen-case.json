@@ -1,0 +1,34 @@
+{
+  "case_id": "zuowen-synthetic-001",
+  "title": "作文批改",
+  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
+  "facts": {
+    "synthetic": true,
+    "scenario": "合成样例：作文批改；仅用于建仓与契约测试，不代表真实业务记录",
+    "student": {
+      "grade": "示例年级",
+      "subject": "示例学科"
+    },
+    "question": {
+      "stem": "合成题干",
+      "answer": "合成答案"
+    },
+    "score_history": [
+      {
+        "date": "2026-11-01",
+        "score": 78
+      }
+    ],
+    "curriculum_note": "合成教材版本，正式使用须锁定版本与地区"
+  },
+  "sources": [
+    {
+      "name": "作文批改合成样例",
+      "version": "2026-12-10",
+      "note": "synthetic fixture"
+    }
+  ],
+  "user_preferences": [
+    "待阶段 B 由用户输入补充"
+  ]
+}
