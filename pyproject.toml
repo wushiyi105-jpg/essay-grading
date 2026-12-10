@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "zuowen"
+name = "essay_grading"
 version = "0.1.0"
 description = "作文批改：规则打底+模型点评，非纯大模型"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-zuowen = "zuowen.iface.cli:app"
+essay_grading = "essay_grading.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["zuowen"]
+packages = ["essay_grading"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["zuowen"]
+known-first-party = ["essay_grading"]

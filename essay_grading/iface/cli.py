@@ -1,4 +1,4 @@
-"""Typer command line for zuowen."""
+"""Typer command line for essay_grading."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from zuowen import __version__
-from zuowen.domain.engine import CaseValidationError, build_draft, load_case
+from essay_grading import __version__
+from essay_grading.domain.engine import CaseValidationError, build_draft, load_case
 
 app = typer.Typer(help="作文批改：规则打底+模型点评，非纯大模型")
 console = Console()
@@ -36,8 +36,8 @@ def intake(
 @app.command()
 def doctor() -> None:
     """Report package and sample availability."""
-    sample = Path(__file__).resolve().parents[2] / "examples" / "zuowen-case.json"
-    console.print(f"package=zuowen version={__version__}")
+    sample = Path(__file__).resolve().parents[2] / "examples" / "essay-grading-case.json"
+    console.print(f"package=essay_grading version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
     if not sample.exists():
         raise typer.Exit(1)

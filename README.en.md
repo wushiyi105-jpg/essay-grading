@@ -20,8 +20,8 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m zuowen intake --input examples/zuowen-case.json --out draft.json
-uvicorn zuowen.iface.web:app --reload
+python -m essay_grading intake --input examples/essay-grading-case.json --out draft.json
+uvicorn essay_grading.iface.web:app --reload
 ```
 
 ## Author

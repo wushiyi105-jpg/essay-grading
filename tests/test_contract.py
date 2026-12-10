@@ -1,4 +1,4 @@
-"""Stage-A contract tests for zuowen."""
+"""Stage-A contract tests for essay_grading."""
 from __future__ import annotations
 
 import json
@@ -8,12 +8,12 @@ from typing import Any
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from zuowen.domain.engine import CaseValidationError, build_draft, canonical_digest
-from zuowen.iface.cli import app
-from zuowen.iface.web import app as web_app
+from essay_grading.domain.engine import CaseValidationError, build_draft, canonical_digest
+from essay_grading.iface.cli import app
+from essay_grading.iface.web import app as web_app
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_PATH = ROOT / "examples" / "zuowen-case.json"
+SAMPLE_PATH = ROOT / "examples" / "essay-grading-case.json"
 runner = CliRunner()
 client = TestClient(web_app)
 
@@ -24,7 +24,7 @@ def sample() -> dict[str, Any]:
 
 def test_sample_is_synthetic_and_complete() -> None:
     case = sample()
-    assert case["case_id"] == "zuowen-synthetic-001"
+    assert case["case_id"] == "essay-grading-synthetic-001"
     assert case["facts"]["synthetic"] is True
     assert case["sources"]
 
