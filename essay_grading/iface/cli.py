@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -9,10 +11,27 @@ import typer
 from rich.console import Console
 
 from essay_grading import __version__
-from essay_grading.domain.engine import CaseValidationError, build_draft, load_case
+from essay_grading.domain import engine, model
+from essay_grading.domain.engine import CaseValidationError, GateRejected, load_case
+from essay_grading.domain.store import Store
 
 app = typer.Typer(help="作文批改：规则打底+模型点评，非纯大模型")
 console = Console()
+
+DEFAULT_DB = "build/essay-grading.sqlite3"
+
+
+def _db_path(value: str | None) -> Path:
+    return Path(value or os.environ.get("ESSAY_GRADING_DB") or DEFAULT_DB)
+
+
+def _now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 @app.command()
@@ -20,25 +39,137 @@ def intake(
     input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
     out: Annotated[Path, typer.Option("--out", "-o", dir_okay=False)],
 ) -> None:
-    """Validate a case and write a model-pending draft."""
+    """校验输入并写出硬事实草稿（不调用模型）。"""
     try:
-        case = load_case(input_path)
-        draft = build_draft(case)
-    except (CaseValidationError, json.JSONDecodeError, OSError) as exc:
+        draft = engine.build_draft(load_case(input_path))
+    except (CaseValidationError, json.JSONDecodeError, OSError, ValueError) as exc:
         console.print(f"[red]输入无效：{exc}[/red]")
         raise typer.Exit(2) from exc
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(draft, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_json(out, draft)
     console.print(f"[green]已写出草稿：{out}[/green]")
-    console.print("状态：model_pending（阶段 A，尚未调用模型）")
+
+
+@app.command()
+def run(
+    input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
+    db: Annotated[str | None, typer.Option("--db")] = None,
+    out: Annotated[Path | None, typer.Option("--out", "-o", dir_okay=False)] = None,
+) -> None:
+    """调用运行时模型批改，过门禁后落库。"""
+    try:
+        payload = engine.run_review(load_case(input_path))
+    except (CaseValidationError, model.ModelError, GateRejected, OSError) as exc:
+        console.print(f"[red]批改失败：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    store = Store(_db_path(db))
+    store.upsert(payload, payload["sheet_markdown"], _now())
+    if out is not None:
+        _write_json(out, payload)
+    console.print(
+        f"[green]{payload['review_id']}[/green] 总分 {payload['facts']['scores']['total']}"
+        f"（{payload['facts']['scores']['band']}），门禁 {payload['gate']['checks_count']} 项通过"
+    )
+
+
+@app.command()
+def show(
+    review_id: Annotated[str, typer.Option("--review-id")],
+    db: Annotated[str | None, typer.Option("--db")] = None,
+) -> None:
+    """查看某次批改的要点。"""
+    record = Store(_db_path(db)).get(review_id)
+    if record is None:
+        console.print(f"[red]未找到 {review_id}[/red]")
+        raise typer.Exit(1)
+    payload = record["payload"]
+    console.print(f"{payload['review_id']} status={payload['status']}")
+    console.print(
+        f"总分 {payload['facts']['scores']['total']}（{payload['facts']['scores']['band']}）"
+        f" 问题 {payload['facts']['counts']['problems']}"
+    )
+    console.print(payload["output"]["summary"])
+
+
+@app.command()
+def export(
+    review_id: Annotated[str, typer.Option("--review-id")],
+    out: Annotated[Path, typer.Option("--out", "-o", dir_okay=False)],
+    db: Annotated[str | None, typer.Option("--db")] = None,
+) -> None:
+    """导出 markdown 成稿。"""
+    record = Store(_db_path(db)).get(review_id)
+    if record is None:
+        console.print(f"[red]未找到 {review_id}[/red]")
+        raise typer.Exit(1)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(record["sheet_markdown"], encoding="utf-8")
+    console.print(f"[green]已导出：{out}[/green]")
+
+
+@app.command()
+def revise(
+    review_id: Annotated[str, typer.Option("--review-id")],
+    edits_path: Annotated[Path, typer.Option("--edits", exists=True, dir_okay=False)],
+    db: Annotated[str | None, typer.Option("--db")] = None,
+) -> None:
+    """用人工编辑替换批注/修订后重跑门禁。"""
+    store = Store(_db_path(db))
+    record = store.get(review_id)
+    if record is None:
+        console.print(f"[red]未找到 {review_id}[/red]")
+        raise typer.Exit(1)
+    try:
+        edits = json.loads(edits_path.read_text(encoding="utf-8"))
+        payload = engine.apply_edits(record["payload"], edits)
+    except (GateRejected, json.JSONDecodeError, OSError) as exc:
+        console.print(f"[red]改写被拒：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    store.upsert(payload, payload["sheet_markdown"], _now())
+    console.print(
+        f"[green]{payload['review_id']}[/green] 已生成新版本，门禁 "
+        f"{payload['gate']['checks_count']} 项通过"
+    )
+
+
+@app.command()
+def confirm(
+    review_id: Annotated[str, typer.Option("--review-id")],
+    db: Annotated[str | None, typer.Option("--db")] = None,
+) -> None:
+    """确认成稿（校验摘要后锁定）。"""
+    store = Store(_db_path(db))
+    record = store.get(review_id)
+    if record is None:
+        console.print(f"[red]未找到 {review_id}[/red]")
+        raise typer.Exit(1)
+    try:
+        payload = engine.confirm_review(record["payload"], _now())
+    except GateRejected as exc:
+        console.print(f"[red]确认失败：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    store.upsert(payload, payload["sheet_markdown"], _now())
+    console.print(f"[green]{payload['review_id']}[/green] 已确认")
+
+
+@app.command()
+def history(db: Annotated[str | None, typer.Option("--db")] = None) -> None:
+    """列出本库中的批改记录。"""
+    store = Store(_db_path(db))
+    for row in store.list_reviews():
+        console.print(
+            f"{row['review_id']} {row['case_id']} status={row['status']} "
+            f"total={row['total']}（{row['band']}） updated={row['updated_at']}"
+        )
+    console.print(json.dumps(store.summary(), ensure_ascii=False))
 
 
 @app.command()
 def doctor() -> None:
-    """Report package and sample availability."""
+    """报告包版本、样例与配置状态。"""
     sample = Path(__file__).resolve().parents[2] / "examples" / "essay-grading-case.json"
     console.print(f"package=essay_grading version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
+    console.print(f"model={'configured' if os.environ.get('LLM_MODEL') else 'unset'}")
     if not sample.exists():
         raise typer.Exit(1)
 
