@@ -8,6 +8,13 @@ from typing import Any
 
 from essay_grading.domain import facts as facts_mod
 from essay_grading.domain import gate, model, render, spec
+from essay_grading.domain.plan import (
+    PlanError,
+    explain_trace,
+    plan_summary,
+    replay_tools,
+    run_plan,
+)
 
 VERSION = "0.2.0"
 ARTIFACT_KIND = "作文批注与修订稿"
@@ -126,11 +133,18 @@ def assemble(
     http_requests: int = 0,
     status: str = "model_validated",
     input_sha: str | None = None,
+    plan: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     input_sha = input_sha or canonical_digest(case)
     facts_sha = canonical_digest(facts)
+    plan_sha = canonical_digest(plan) if plan is not None else ""
     final_sha = canonical_digest(
-        {"input_sha256": input_sha, "facts_sha256": facts_sha, "output": output}
+        {
+            "input_sha256": input_sha,
+            "facts_sha256": facts_sha,
+            "plan_sha256": plan_sha,
+            "output": output,
+        }
     )
     source_refs = [
         {"name": item["name"].strip(), "version": item["version"].strip()}
@@ -148,9 +162,11 @@ def assemble(
         "input_sha256": input_sha,
         "facts_sha256": facts_sha,
         "final_sha256": final_sha,
+        "plan_sha256": plan_sha,
         "http_requests": http_requests,
         "facts": facts,
         "output": output,
+        "agent_plan": plan,
         "gate": gate_result,
         "source_refs": source_refs,
         "synthetic": facts.get("synthetic", False),
@@ -174,6 +190,51 @@ def run_review(
     if not gate_result["passed"]:
         raise GateRejected("门禁未通过：" + "、".join(gate_result["failed"]))
     return assemble(case, facts, output, gate_result, http_requests=requests)
+
+
+def planner_decider(
+    case: dict[str, Any],
+    facts: dict[str, Any],
+    config: model.ModelConfig | None = None,
+    transport: model.Transport | None = None,
+) -> tuple[Any, dict[str, int]]:
+    """Return a tool-or-final callback and a mutable request counter."""
+    cfg = config if config is not None else model.config_from_env()
+    counters = {"requests": 0}
+
+    def decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
+        counters["requests"] += 1
+        return model.chat_json(
+            model.planner_messages(case, facts, state, trace),
+            config=cfg,
+            transport=transport,
+        )
+
+    return decide, counters
+
+
+def run_agent_review(
+    case: dict[str, Any],
+    config: model.ModelConfig | None = None,
+    transport: model.Transport | None = None,
+) -> dict[str, Any]:
+    """Tool-or-final agent run: evidence tools first, then the gated sheet."""
+    facts = build_facts(case)
+    cfg = config if config is not None else model.config_from_env()
+    decide, counters = planner_decider(case, facts, config=cfg, transport=transport)
+    output, trace = run_plan(facts, case["sources"], decide)
+    gate_result = gate.check_output(output, facts)
+    if not gate_result["passed"]:
+        raise GateRejected("门禁未通过：" + "、".join(gate_result["failed"]))
+    plan = {
+        **plan_summary(trace),
+        "trace": trace,
+        "explanation": explain_trace(trace),
+    }
+    return assemble(
+        case, facts, output, gate_result,
+        http_requests=counters["requests"], plan=plan,
+    )
 
 
 def apply_edits(payload: dict[str, Any], edits: dict[str, Any]) -> dict[str, Any]:
@@ -211,6 +272,7 @@ def apply_edits(payload: dict[str, Any], edits: dict[str, Any]) -> dict[str, Any
         http_requests=payload.get("http_requests", 0),
         status="model_validated",
         input_sha=payload["input_sha256"],
+        plan=payload.get("agent_plan"),
     )
     rebuilt["edits"] = [*payload.get("edits", []), sorted(edits)]
     return rebuilt
@@ -219,11 +281,31 @@ def apply_edits(payload: dict[str, Any], edits: dict[str, Any]) -> dict[str, Any
 def confirm_review(payload: dict[str, Any], now: str) -> dict[str, Any]:
     if payload["status"] == "confirmed":
         return payload
+    plan = payload.get("agent_plan")
+    if plan is not None:
+        trace = plan.get("trace")
+        if not isinstance(trace, list):
+            raise GateRejected("证据规划轨迹缺失，拒绝确认")
+        try:
+            replay_tools(payload["facts"], payload["source_refs"], trace)
+        except PlanError as exc:
+            raise GateRejected(str(exc)) from exc
     recomputed = hashlib.sha256(payload["sheet_markdown"].encode("utf-8")).hexdigest()
     if recomputed != payload["sheet_sha256"]:
         raise GateRejected("成稿摘要与内容不一致，拒绝确认")
     if not payload["gate"]["passed"]:
         raise GateRejected("门禁未通过，不能确认")
+    plan_sha = canonical_digest(plan) if plan is not None else ""
+    expected = canonical_digest(
+        {
+            "input_sha256": payload["input_sha256"],
+            "facts_sha256": payload["facts_sha256"],
+            "plan_sha256": plan_sha,
+            "output": payload["output"],
+        }
+    )
+    if expected != payload["final_sha256"]:
+        raise GateRejected("内容摘要与确认记录不一致，拒绝确认")
     confirmed = dict(payload)
     confirmed["status"] = "confirmed"
     confirmed["confirmed_at"] = now

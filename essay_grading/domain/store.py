@@ -2,9 +2,16 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
+
+DEFAULT_DB = "build/essay-grading.sqlite3"
+
+
+def db_path() -> Path:
+    return Path(os.environ.get("ESSAY_GRADING_DB") or DEFAULT_DB)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sheets (
