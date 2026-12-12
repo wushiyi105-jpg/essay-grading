@@ -8,6 +8,7 @@ from typing import Any
 
 from essay_grading.domain import facts as facts_mod
 from essay_grading.domain import gate, model, render, spec
+from essay_grading.domain.gate import GateRejected
 from essay_grading.domain.plan import (
     PlanError,
     explain_trace,
@@ -16,7 +17,7 @@ from essay_grading.domain.plan import (
     run_plan,
 )
 
-VERSION = "0.2.0"
+VERSION = "0.4.0"
 ARTIFACT_KIND = "作文批注与修订稿"
 MODEL_TASK = "对原文给出分层批注和可采纳修订建议"
 REQUIRED_FIELDS = ("case_id", "title", "context", "facts", "sources")
@@ -24,10 +25,6 @@ REQUIRED_FIELDS = ("case_id", "title", "context", "facts", "sources")
 
 class CaseValidationError(ValueError):
     """Raised when an input case misses required facts or sources."""
-
-
-class GateRejected(ValueError):
-    """Raised when the model output fails any gate check."""
 
 
 def load_case(path: Path) -> dict[str, Any]:
@@ -188,7 +185,7 @@ def run_review(
     output, requests = model.call_model(case, facts, config=config, transport=transport)
     gate_result = gate.check_output(output, facts)
     if not gate_result["passed"]:
-        raise GateRejected("门禁未通过：" + "、".join(gate_result["failed"]))
+        raise GateRejected("门禁未通过：" + "、".join(gate_result["failed"]), gate_result)
     return assemble(case, facts, output, gate_result, http_requests=requests)
 
 
@@ -225,7 +222,7 @@ def run_agent_review(
     output, trace = run_plan(facts, case["sources"], decide)
     gate_result = gate.check_output(output, facts)
     if not gate_result["passed"]:
-        raise GateRejected("门禁未通过：" + "、".join(gate_result["failed"]))
+        raise GateRejected("门禁未通过：" + "、".join(gate_result["failed"]), gate_result)
     plan = {
         **plan_summary(trace),
         "trace": trace,

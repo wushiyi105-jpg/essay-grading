@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Workbench</div>
+    <h1>把一篇作文变成可复核的批注稿</h1>
+    <p class="muted">载入样例或粘贴作文 JSON；模型会先查段落、问题与得分证据，再输出综述、分层批注、局部修订与优点。</p>
+  </div>
+  <span class="pill">v{{ version }}</span>
+</div>
+
+<section class="grid workbench">
+  <article class="card">
+    <div class="card-head"><h2>输入作文</h2><span class="pill muted">JSON</span></div>
+    <label class="label" for="case-json">文体、题目、原文与来源</label>
+    <textarea id="case-json" spellcheck="false" placeholder="粘贴作文 JSON"></textarea>
+    <div class="inline end">
+      <button id="load-sample" class="button ghost">载入样例</button>
+      <button id="run-agent" class="button primary">查证据并生成批注</button>
+    </div>
+    <div id="error" class="error hidden"></div>
+  </article>
+
+  <article class="card">
+    <div class="card-head"><h2>生成结果</h2><span id="result-badge" class="pill muted">等待输入</span></div>
+    <div id="review-result" class="result empty">生成后会显示复核编号、得分摘要与批注稿入口。</div>
+    <div id="plan-summary" class="plan"></div>
+  </article>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <div class="card-head"><h2>历史批注稿</h2><span class="muted">按更新时间倒序</span></div>
+  <div id="review-list" class="list">暂无批改记录。</div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/workbench.js"></script>{% endblock %}

@@ -8,6 +8,7 @@
   长句、逗号连句、口头词重复、空泛词密度、错别字（对照表）、中英标点混用，
   以及按评分细则算出的内容/结构/语言/规范四维得分、总分与等级。
 - **模型再判**：写综述、写分层批注（字词/句子/段落/篇章）、写局部可采纳修订、指出 3-5 处优点。
+- **证据先行**：模型最多 5 步 tool-or-final，先用 7 个只读工具读段落、问题、维度与来源，再收口；确认时逐工具重放并比对 SHA-256。
 
 正式产物：**作文批注与修订稿**。任一门禁未过即整体失败，不落库、不伪造成功。
 
@@ -39,8 +40,8 @@ python -m essay_grading export --review-id EG-xxxxxxxxxxxx --out sheet.md
 uvicorn essay_grading.iface.web:app --reload
 ```
 
-CLI 八条命令：`intake / run / show / export / revise / confirm / history / doctor`。
-Web 端点：`GET /`、`POST /intake`、`POST /reviews`、`GET /reviews`、`GET /reviews/{id}`、
+CLI 十三条命令：`intake / run / agent / show / export / revise / confirm / history / doctor / settings-show / settings-set / settings-clear / settings-probe`。
+Web 七页：`/`、`/workbench`、`/detail/{id}`、`/method`、`/assistant`、`/settings`、`/about`；端点：`POST /agent/reviews`、`GET /`、`POST /intake`、`POST /reviews`、`GET /reviews`、`GET /reviews/{id}`、
 `GET /reviews/{id}/card`、`GET /reviews/{id}/sheet`、`POST /reviews/{id}/edits`、
 `POST /reviews/{id}/confirm`、`GET /sample`、`GET /healthz`。
 

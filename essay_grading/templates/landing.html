@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">Essay grading · 先算事实，再写批注</div>
+  <h1>一篇作文该怎么改，<br>不该只有一句“写得不错”。</h1>
+  <p class="lead">
+    程序先算死字数、段落、句子、文体要素、错别字、长句、标点混用与四维得分；
+    模型只做程序做不到的事：写综述、逐条分层批注、给局部可采纳修订、指出真实优点。
+  </p>
+  <div class="actions">
+    <a class="button primary" href="/workbench">打开工作台</a>
+    <a class="button ghost" href="/method">看批改规则</a>
+  </div>
+  <div class="stats">
+    <div><strong>7</strong><span>只读证据工具</span></div>
+    <div><strong>5</strong><span>步 tool-or-final 上限</span></div>
+    <div><strong>18</strong><span>项门禁逐条校验</span></div>
+    <div><strong>7</strong><span>页可访问界面</span></div>
+  </div>
+</section>
+
+<section class="grid two">
+  <article class="card accent">
+    <span class="kicker">不是让模型自由打分</span>
+    <h2>分数与问题锚点由程序锁死</h2>
+    <p>字数、段数、句数、四维得分、问题码、严重度与要求处理结论都由程序算定；模型不能改总分、不能否认错别字、不能把阻断问题写成“无需修改”。写错一个字段，18 项门禁会指出具体检查项。</p>
+  </article>
+  <article class="card">
+    <span class="kicker">不是只给一句评语</span>
+    <h2>产出是一整份批注稿</h2>
+    <p>每个程序标出的问题都有一条分层批注，阻断问题另附原文→改后的局部修订，再加三到五处逐字引用的优点。确认时重放全部工具证据并重跑门禁，防止定稿前被悄悄改内容。</p>
+  </article>
+</section>
+
+<section class="flow">
+  <h2>四步得到可复核的批注稿</h2>
+  <div class="step"><b>01</b><div><h3>校验作文并算硬事实</h3><p>归一化原文，按文体算最低字数与层次，逐段统计，命中错别字表与语言规则，给出四维得分。</p></div></div>
+  <div class="step"><b>02</b><div><h3>模型先查证据</h3><p>最多 5 步，每步只查一个只读工具；final 前必须至少成功读一次证据，不能凭记忆直接下结论。</p></div></div>
+  <div class="step"><b>03</b><div><h3>18 项门禁复核</h3><p>检查键集与枚举、问题覆盖、数字与等级一致、引文逐字可查、建议可执行、锚点可解析、无掩盖表述。</p></div></div>
+  <div class="step"><b>04</b><div><h3>确认与导出</h3><p>确认时重放工具观测、重跑门禁并校验摘要；批注稿可检索、局部改写、导出 Markdown。</p></div></div>
+</section>
+{% endblock %}

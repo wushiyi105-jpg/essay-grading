@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Reliability</div>
+    <h1>失败了就说失败，不生成假批注稿</h1>
+    <p class="muted">这一页列清楚：哪些情况会拒绝、会返回什么、哪些内容确认前会被重算。</p>
+  </div>
+</div>
+
+<section class="grid two">
+  <article class="card">
+    <h2>失败路径</h2>
+    <ul class="checklist">
+      <li>未配置模型：<code>502</code>，CLI 退出码 3，不会产生正式结果。</li>
+      <li>超时、非 2xx、非 JSON：分别抛 <code>ModelTimeout</code>、<code>ModelHTTPError</code>、<code>ModelOutputError</code>，单次尝试，不静默重试。</li>
+      <li>门禁未过：<code>409</code>，逐条返回 <code>failures</code>；CLI 退出码 3。</li>
+      <li>规划越界：final 先于工具、超过 5 步、工具参数非法，<code>409</code> / <code>PlanError</code>。</li>
+      <li>确认前内容被改：观测重放、门禁重跑或摘要校验失败，拒绝确认。</li>
+    </ul>
+  </article>
+  <article class="card">
+    <h2>确认时重算什么</h2>
+    <ul class="checklist">
+      <li>逐工具重放全部成功观测，比对 observation 内容与 SHA-256。</li>
+      <li>用硬事实重跑 18 项门禁，模型输出必须再次全部通过。</li>
+      <li>重新计算 input / facts / plan / output 摘要；与存储值不一致即拒绝。</li>
+    </ul>
+  </article>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>已知边界</h2>
+  <p>评分细则与错别字表是合成摘要，不是完整教研标准；同义错别字、跨段结构与立意深度不在规则扫描范围。规则只能判断“事实是否一致、引用是否可查、建议是否有动作”，不能判断批注在教学上是否最优。真实模型质量需教研授权语料另行评测；本仓证明协议接入、证据链与门禁，不宣称批改准确率。</p>
+</section>
+{% endblock %}

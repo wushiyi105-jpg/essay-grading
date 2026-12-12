@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "essay_grading"
-version = "0.2.0"
+version = "0.4.0"
 description = "作文批改：规则打底+模型点评，非纯大模型"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -47,3 +47,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["essay_grading"]
+

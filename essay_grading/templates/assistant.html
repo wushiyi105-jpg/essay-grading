@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Model assistant</div>
+    <h1>模型先查证据，再写批注与局部修订</h1>
+    <p class="muted">规划器每一步只能做一个决定：调用一个只读工具，或当证据足够时输出 final。最多 5 步。</p>
+  </div>
+  <span class="pill">tool-or-final</span>
+</div>
+
+<section class="grid two">
+  <article class="card accent">
+    <h2>七个只读工具</h2>
+    <div class="stack">
+      <div class="action"><b>essay_overview</b><p>文体、年级、题目、字数/段落/句子计数、结构占比、四维得分与总分等级。</p></div>
+      <div class="action"><b>paragraph_detail</b><p>按 P 段号读取段落字数、句数与原文。</p></div>
+      <div class="action"><b>sentence_detail</b><p>按段号读取该段全部句子及其字数。</p></div>
+      <div class="action"><b>problem_detail</b><p>按锚点读取问题码、名称、维度、严重度、依据、证据与要求结论。</p></div>
+      <div class="action"><b>dimension_detail</b><p>按内容/结构/语言/规范读取维度得分、扣分与该维度全部问题。</p></div>
+      <div class="action"><b>severity_detail</b><p>按阻断/提醒读取锚点、问题码、证据与处理结论。</p></div>
+      <div class="action"><b>source_lookup</b><p>按 S 序号读取来源名称与版本。</p></div>
+    </div>
+  </article>
+  <article class="card">
+    <h2>一次真实的规划形状</h2>
+    <div class="trace">
+      <ol>
+        <li><b>essay_overview</b>：先确认字数、段数、总分与阻断问题分布。</li>
+        <li><b>severity_detail</b>：列出全部阻断锚点，确定修订必须覆盖哪些问题。</li>
+        <li><b>paragraph_detail</b>：读取相关段落原文，保证引文逐字可查。</li>
+        <li><b>final</b>：输出综述、分层批注、局部修订与优点。</li>
+      </ol>
+    </div>
+    <p class="muted" style="margin-top:16px">工具观测都带 SHA-256；确认时逐工具重算，内容或摘要不符就拒绝确认。参数错误会记录失败步骤，但 final 前仍必须至少有一次成功观测。</p>
+  </article>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>模型不能做什么</h2>
+  <ul class="checklist">
+    <li>不能改字数、段数、四维得分、总分、等级、问题码、严重度与要求结论。</li>
+    <li>不能跳过 final 前的证据读取，不能凭记忆直接输出批注稿。</li>
+    <li>不能整篇代写，不能建议删除整段、忽略阻断问题或把分数改成满分。</li>
+    <li>不能引用其他段落的内容，也不能把程序没有标记的问题写成新问题。</li>
+    <li>不能声称“没有错别字”“无病句”，也不能把错别字说成正确写法。</li>
+  </ul>
+</section>
+{% endblock %}

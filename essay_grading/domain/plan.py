@@ -74,7 +74,7 @@ def validate_output(facts: dict[str, Any], output: Any) -> dict[str, Any]:
         raise PlanError("final output must be an object")
     report = check_output(output, facts)
     if not report["passed"]:
-        raise GateRejected(report)
+        raise GateRejected("门禁未通过：" + "、".join(report["failed"]), report)
     return output
 
 

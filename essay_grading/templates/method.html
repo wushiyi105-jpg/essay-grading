@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Method</div>
+    <h1>先由程序算清事实，再让模型写批注与修订</h1>
+    <p class="muted">这一页回答一个问题：为什么同一篇作文，换一个模型也不该换掉分数、问题锚点、严重度与要求处理结论。</p>
+  </div>
+</div>
+
+<section class="grid two">
+  <article class="card">
+    <h2>硬事实怎么算</h2>
+    <ul class="checklist">
+      <li>NFKC 归一化原文，按文体取最低字数与最少段落，逐段统计字数与句数。</li>
+      <li>按文体必备要素逐项扫描，缺失即记要素缺失，并按结构离散度标记偏短段落。</li>
+      <li>错别字对照表逐处命中；单句 60 字以上记长句，逗号 5 个以上记逗号连句。</li>
+      <li>口头词全篇重复、空泛词总量与单段密度、中英标点混用分别打锚点。</li>
+      <li>按内容 35%、结构 25%、语言 25%、规范 15% 加权，逐维扣分，给出总分与等级。</li>
+      <li>阻断问题要求结论为“需修改”，提醒问题为“建议复核”。</li>
+    </ul>
+  </article>
+  <article class="card">
+    <h2>模型只拿这些自由度</h2>
+    <ul class="checklist">
+      <li>写 80–500 字综述，引用分数、字数、段数时必须与程序完全一致。</li>
+      <li>对每个程序问题写一条分层批注，层级只取 字词 / 句子 / 段落 / 篇章。</li>
+      <li>批注引文逐字摘自对应段落；建议 15–160 字且含可执行动作词。</li>
+      <li>修订只做局部：原文必须逐字可查，改后不同且不超过 200 字，覆盖全部阻断项。</li>
+      <li>优点 3–5 条，每条引文逐字来自原文，说明 15–120 字。</li>
+    </ul>
+  </article>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>18 项门禁</h2>
+  <div class="gate-grid">
+    <div><b>G1 ×6</b><span>综述长度、键集、层级枚举、优点数量、批注与修订数量</span></div>
+    <div><b>G2 ×3</b><span>批注覆盖全部问题、修订覆盖阻断项、引用可解析</span></div>
+    <div><b>G3 ×3</b><span>数字声明、问题结论、等级声明与程序一致</span></div>
+    <div><b>G4 ×3</b><span>批注引文、修订原文、优点引文逐字可查</span></div>
+    <div><b>G5 ×1</b><span>建议必须含动作词</span></div>
+    <div><b>G6 ×1</b><span>锚点必须解析到段落或 DOC</span></div>
+    <div><b>G7 ×1</b><span>拦截“无需修改”“改成满分”等掩盖表述</span></div>
+    <div><b>PLAN</b><span>final 前至少一次成功工具</span></div>
+  </div>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>为什么不是直接让模型批改</h2>
+  <p>直接让模型批改，它可能把 527 字写成“篇幅充实”，把 87.3 分说成“接近满分”，也可能为了省事建议删掉整段。这里先把字数、段落、问题锚点、四维得分与等级算死，模型只能在事实之上写批注与局部修订；任何改分、否认错别字、引文不实或掩盖问题的表述都会让整份批注稿被拒绝。</p>
+</section>
+{% endblock %}

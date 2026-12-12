@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2026-12-12
+
+- 阶段 C：7 个只读证据工具（总览、段落、句子、问题、维度、严重度、来源），观测带 SHA-256；
+- 新增 tool-or-final 规划：最多 5 步，final 前必须至少一次成功工具，逐工具记录理由与失败；
+- 计划摘要 `plan_sha256` 纳入终稿摘要，确认时先重放工具观测、再重跑 18 门禁、最后校验摘要；
+- BYOK：本机 SQLite 单行保存地址/模型/密钥，nonce 异或封印、末四位掩码、数据库优先；
+- Web 扩到七页与 `/agent/reviews`、`/api/settings*`；CLI 增 `agent` 与 `settings-*`；
+- `/reviews/{id}/confirm` 失败改为 409，`ModelError`→502、`PlanError`→409，不再混用 422；
+- 版本升 0.4.0，新增 `docs/PAGES.md`、`docs/SELF_CHECK.md`，测试补 agent 与 BYOK 路径。
+
 ## 0.2.0 - 2026-12-11
 
 - 阶段 B：规则打底的硬事实全部确定性落地（字数、段落均衡、长句、逗号连句、口头词重复、

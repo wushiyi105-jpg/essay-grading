@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">批注稿详情</div>
+    <h1 id="detail-title">加载批注稿中</h1>
+    <p id="detail-sub" class="muted">复核编号 {{ review_id }}</p>
+  </div>
+  <div class="inline">
+    <button id="export-card" class="button ghost">导出 Markdown</button>
+    <button id="confirm-review" class="button primary">确认并锁定</button>
+  </div>
+</div>
+<div id="detail-error" class="error hidden"></div>
+
+<section class="grid summary-grid">
+  <article class="card"><span class="kicker">字数</span><strong id="m-words">—</strong><p>全文汉字与字符</p></article>
+  <article class="card"><span class="kicker">段落</span><strong id="m-paragraphs">—</strong><p>自然段与层次</p></article>
+  <article class="card"><span class="kicker">总分</span><strong id="m-total">—</strong><p id="m-band">程序评分与等级</p></article>
+  <article class="card"><span class="kicker">规则命中</span><strong id="m-problems">—</strong><p id="m-severity">阻断与提醒</p></article>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <div class="card-head"><h2>本次批改结论</h2><span id="detail-badge" class="pill">—</span></div>
+  <div id="summary" class="summary">—</div>
+</section>
+
+<section class="grid two" style="margin-top:18px">
+  <article class="card">
+    <h2>四维得分</h2>
+    <div id="dimensions" class="stack"></div>
+  </article>
+  <article class="card">
+    <h2>结构与要素</h2>
+    <div id="structure" class="stack"></div>
+  </article>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>逐段批注</h2>
+  <div id="annotations" class="stack"></div>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>局部修订（可采纳）</h2>
+  <div style="overflow-x:auto">
+    <table class="table" id="revision-table">
+      <thead><tr><th>锚点</th><th>原文</th><th>改后</th><th>理由</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="grid two" style="margin-top:18px">
+  <article class="card">
+    <h2>程序标记的问题</h2>
+    <div id="problems" class="stack"></div>
+  </article>
+  <article class="card">
+    <h2>模型指出的优点</h2>
+    <div id="highlights" class="stack"></div>
+  </article>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>证据规划轨迹</h2>
+  <p class="muted">最多 5 步；final 前必须有成功工具。确认时会逐工具重算并比对内容与 SHA。</p>
+  <div id="trace" class="trace"></div>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2>门禁与核对信息</h2>
+  <dl class="digests" id="digests"></dl>
+</section>
+{% endblock %}
+{% block scripts %}<script>window.REVIEW_ID = {{ review_id | tojson }};</script><script src="/static/detail.js"></script>{% endblock %}

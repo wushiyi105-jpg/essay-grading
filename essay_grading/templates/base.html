@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="mark">EG</span> 作文批改</a>
+    <nav>
+      <a href="/workbench">工作台</a>
+      <a href="/method">方法</a>
+      <a href="/assistant">模型助手</a>
+      <a href="/settings">设置</a>
+      <a href="/about">可靠性</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <span>作文批注与修订稿</span>
+    <span>v{{ version }} · 本地确定性评分事实</span>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

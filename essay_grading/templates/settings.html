@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">BYOK</div>
+    <h1>模型设置</h1>
+    <p class="muted">地址、模型名与密钥保存在本机 SQLite 单行表；密钥加 nonce 封印，界面只回末四位掩码。</p>
+  </div>
+  <span id="settings-source" class="pill">读取中</span>
+</div>
+
+<section class="grid two">
+  <article class="card">
+    <div class="card-head"><h2>运行时模型</h2><span id="settings-updated" class="muted"></span></div>
+    <label class="label" for="base-url">OpenAI 兼容地址</label>
+    <input id="base-url" autocomplete="off" placeholder="https://example.com/v1">
+    <label class="label" for="model-name">模型名</label>
+    <input id="model-name" autocomplete="off" placeholder="例如 glm-4.6">
+    <label class="label" for="api-key">API Key（留空表示不修改）</label>
+    <input id="api-key" type="password" autocomplete="off" placeholder="只显示末四位">
+    <div class="inline end">
+      <button id="save-settings" class="button primary">保存设置</button>
+      <button id="probe-settings" class="button ghost">探测模型</button>
+      <button id="clear-key" class="button danger">清除密钥</button>
+    </div>
+    <div id="settings-error" class="error hidden"></div>
+    <p id="settings-status" class="status"></p>
+  </article>
+  <article class="card muted-card">
+    <h2>当前生效值</h2>
+    <dl class="digests">
+      <dt>来源</dt><dd id="v-source">—</dd>
+      <dt>地址</dt><dd id="v-base">—</dd>
+      <dt>模型</dt><dd id="v-model">—</dd>
+      <dt>密钥</dt><dd id="v-key">—</dd>
+      <dt>更新时间</dt><dd id="v-updated">—</dd>
+    </dl>
+    <p class="muted" style="margin-top:16px">数据库存在配置时优先于环境变量；没有数据库配置才读 <code>LLM_BASE_URL</code>、<code>LLM_MODEL</code> 与 <code>LLM_API_KEY</code>。保存密钥不会在响应中回显明文。</p>
+  </article>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/settings.js"></script>{% endblock %}

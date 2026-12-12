@@ -16,6 +16,14 @@ HIGHLIGHT_KEYS = {"anchor", "quote", "point"}
 
 FIELD_LIMITS = spec.LIMITS
 
+
+class GateRejected(ValueError):
+    """Model output failed at least one gate check."""
+
+    def __init__(self, message: str, report: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.report = report or {"passed": False, "failed": []}
+
 GRADE_WORDS = tuple(label for _, label in spec.SCORE_BANDS)
 
 
