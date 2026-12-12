@@ -16,6 +16,7 @@ jobs:
         python-version: ["3.10", "3.12"]
     env:
       ESSAY_GRADING_SYNTHETIC_EVIDENCE: evidence/synthetic-http-evidence.json
+      ESSAY_GRADING_AGENT_EVIDENCE: evidence/agent-evidence.json
       ESSAY_GRADING_DB: build/essay-grading.sqlite3
     steps:
       - name: Checkout
@@ -75,6 +76,26 @@ jobs:
           assert data["sheet_bytes"] > 3000
           print("evidence ok", data["final_sha256"])
           PY
+      - name: Verify agent evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("evidence/agent-evidence.json").read_text(encoding="utf-8"))
+          assert data["synthetic"] is True
+          assert data["tool_version"] == "1.0"
+          assert data["step_limit"] == 5
+          assert data["step_count"] == 3
+          assert data["tool_calls"] == 2
+          assert data["tools"] == ["essay_overview", "paragraph_detail"]
+          assert data["gate_passed"] is True and data["gate_checks"] == 18
+          assert len(data["tool_observations"]) == 2
+          assert all(len(row["observation_sha256"]) == 64 for row in data["tool_observations"])
+          assert data["confirmed"] == "confirmed"
+          assert len(data["plan_sha256"]) == 64 and len(data["final_sha256"]) == 64
+          assert data["plan_sha256"] != data["final_sha256"]
+          print("agent evidence ok", data["final_sha256"])
+          PY
       - name: Upload JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -88,6 +109,13 @@ jobs:
         with:
           name: synthetic-evidence-${{ matrix.python-version }}
           path: evidence/synthetic-http-evidence.json
+          if-no-files-found: warn
+      - name: Upload agent evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-evidence-${{ matrix.python-version }}
+          path: evidence/agent-evidence.json
           if-no-files-found: warn
       - name: Doctor
         run: python -m essay_grading doctor

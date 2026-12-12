@@ -124,6 +124,46 @@ def test_agent_without_model_returns_502(sample_case, tmp_path, monkeypatch) -> 
     assert response.status_code == 502
 
 
+def test_agent_evidence_file(sample_case, agent_env) -> None:
+    target = os.environ.get("ESSAY_GRADING_AGENT_EVIDENCE")
+    if not target:
+        pytest.skip("no agent evidence target requested")
+    agent_env.enqueue(_plan(sample_case))
+    payload = engine.run_agent_review(sample_case)
+    plan = payload["agent_plan"]
+    evidence = {
+        "synthetic": True,
+        "case_id": payload["case_id"],
+        "model_run_status": payload["status"],
+        "http_requests": payload["http_requests"],
+        "gate_passed": payload["gate"]["passed"],
+        "gate_checks": payload["gate"]["checks_count"],
+        "tool_version": plan["tool_version"],
+        "step_limit": plan["step_limit"],
+        "step_count": plan["step_count"],
+        "tool_calls": plan["tool_calls"],
+        "tools": plan["tools"],
+        "tool_observations": [
+            {
+                "tool": item["tool"],
+                "args": item["args"],
+                "observation_sha256": item["observation_sha256"],
+            }
+            for item in plan["trace"]
+            if item["action"] == "tool" and item["ok"]
+        ],
+        "review_id": payload["review_id"],
+        "plan_sha256": payload["plan_sha256"],
+        "final_sha256": payload["final_sha256"],
+        "confirmed": engine.confirm_review(payload, "2026-12-12T20:00:00+08:00")["status"],
+    }
+    path = Path(target)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    assert evidence["tool_calls"] == 2
+    assert evidence["confirmed"] == "confirmed"
+
+
 def test_settings_mask_and_env_overlay(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("ESSAY_GRADING_DB", str(tmp_path / "settings.sqlite3"))
     keys = ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY")
