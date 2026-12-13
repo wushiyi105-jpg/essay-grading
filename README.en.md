@@ -60,4 +60,4 @@ gate are explicit failures (CLI exit 3, Web 502/422).
 
 ## Author
 
-Dazhao · GitHub @wushiyi105-jpg · 17382987315
+Anastasia Wells · GitHub @wuAnastasia Wells105-jpg · VictoriaParrett@outlook.com
