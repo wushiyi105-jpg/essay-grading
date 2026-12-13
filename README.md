@@ -87,4 +87,4 @@ tests/          契约 / 事实 / 模型 / 门禁 / 流程
 
 ## 作者
 
-Anastasia Wells · GitHub @wuAnastasia Wells105-jpg · VictoriaParrett@outlook.com
+Anastasia Wells · GitHub @wushiyi105-jpg · VictoriaParrett@outlook.com
