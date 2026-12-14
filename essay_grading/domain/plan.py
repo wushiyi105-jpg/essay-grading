@@ -115,10 +115,10 @@ def _check_tool_step(item: dict[str, Any], registry: ToolRegistry, index: int) -
         if item.get("error") != "":
             raise PlanError(f"step {index} successful tool must not carry error")
         result = registry.call(tool, args)
-        if result["observation"] != observation:
-            raise PlanError(f"tool observation content mismatch at step {index}")
         if result["observation_sha256"] != digest:
             raise PlanError(f"tool observation digest mismatch at step {index}")
+        if result["observation"] != observation:
+            raise PlanError(f"tool observation content mismatch at step {index}")
         return
     if item.get("ok") is not False:
         raise PlanError(f"step {index} ok must be boolean")

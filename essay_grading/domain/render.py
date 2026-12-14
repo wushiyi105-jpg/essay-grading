@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from essay_grading.domain import spec
+
 
 def _cell(value: Any) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
@@ -40,7 +42,7 @@ def render_sheet(payload: dict[str, Any]) -> str:
     )
     lines.append(
         f"- 程序总分 **{scores['total']}**（{scores['band']}）｜四维 "
-        + " / ".join(f"{name}{scores['dimensions'][name]}" for name in scores["dimensions"])
+        + " / ".join(f"{name}{scores['dimensions'][name]}" for name in spec.DIMENSIONS)
     )
     lines.append(
         f"- 规则命中 {counts['problems']} 处（阻断 {counts['blocking']} / 提醒 "
@@ -52,7 +54,8 @@ def render_sheet(payload: dict[str, Any]) -> str:
     lines.append("## 一、四维得分")
     lines.append("")
     rows = []
-    for name, value in scores["dimensions"].items():
+    for name in spec.DIMENSIONS:
+        value = scores["dimensions"][name]
         penalty = f"{scores['penalties'][name]:g}"
         rows.append([name, f"{value}", penalty, _dimension_note(facts, name)])
     lines.extend(_table(["维度", "得分", "扣分", "扣分来源"], rows))
@@ -68,7 +71,10 @@ def render_sheet(payload: dict[str, Any]) -> str:
     lines.extend(_table(["段落", "字数", "句数", "标记"], rows))
     lines.append("")
     elements = "、".join(
-        f"{name}{'✓' if hits else '✗'}" for name, hits in facts["elements"].items()
+        f"{name}{'✓' if hits else '✗'}" for name, hits in (
+            (name, facts["elements"][name])
+            for name in spec.GENRES[facts["genre"]]["elements"]
+        )
     )
     lines.append(
         f"要素命中：{elements}；开头占比 {structure['opening_share']:.1%}，"
