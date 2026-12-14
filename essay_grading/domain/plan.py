@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable
 from typing import Any
@@ -15,6 +16,11 @@ from essay_grading.domain.tools import (
 )
 
 ActionCallback = Callable[[dict[str, Any], list[dict[str, Any]]], dict[str, Any]]
+
+
+def _digest(value: Any) -> str:
+    payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 TRACE_KEYS = frozenset(
     {
@@ -114,6 +120,8 @@ def _check_tool_step(item: dict[str, Any], registry: ToolRegistry, index: int) -
             raise PlanError(f"step {index} successful tool must carry observation_sha256")
         if item.get("error") != "":
             raise PlanError(f"step {index} successful tool must not carry error")
+        if _digest(observation) != digest:
+            raise PlanError(f"tool observation digest mismatch at step {index}")
         result = registry.call(tool, args)
         if result["observation_sha256"] != digest:
             raise PlanError(f"tool observation digest mismatch at step {index}")
