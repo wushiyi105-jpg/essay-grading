@@ -11,8 +11,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from essay_grading.domain.model import ModelError, ModelNotConfigured, probe_model
+from essay_grading.domain.model import (
+    ModelConfig,
+    ModelError,
+    ModelNotConfigured,
+    probe_model,
+)
 from essay_grading.domain.store import db_path
+
+ENV_FIELDS = ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "LLM_TIMEOUT_SECONDS")
 
 
 def _secret() -> bytes:
@@ -96,24 +103,77 @@ class SettingsStore:
             conn.commit()
         return self.view()
 
-    def view(self) -> dict[str, Any]:
-        base_url, model, sealed, updated = self._row()
+    def _saved(self) -> dict[str, str]:
+        base_url, model, sealed, _updated = self._row()
         try:
             key = unseal(sealed) if sealed else ""
         except ValueError:
             key = ""
-        source = "database" if base_url or model or sealed else "environment"
-        if source == "environment":
-            base_url = os.getenv("LLM_BASE_URL", "").strip()
-            model = os.getenv("LLM_MODEL", "").strip()
-            key = os.getenv("LLM_API_KEY", "").strip()
         return {
-            "base_url": base_url,
-            "model": model,
-            "key_masked": mask_key(key),
-            "has_key": bool(key),
-            "updated_at": updated,
-            "source": source,
+            "LLM_BASE_URL": base_url.strip(),
+            "LLM_MODEL": model.strip(),
+            "LLM_API_KEY": key,
+        }
+
+    def _environment(self) -> dict[str, str]:
+        return {name: os.getenv(name, "").strip() for name in ENV_FIELDS}
+
+    def resolved(self) -> dict[str, Any]:
+        """Resolve every field independently; non-empty environment wins over SQLite."""
+        saved = self._saved()
+        environment = self._environment()
+        values: dict[str, str] = {}
+        sources: dict[str, str] = {}
+        for name in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"):
+            if environment[name]:
+                values[name] = environment[name]
+                sources[name] = "environment"
+            elif saved[name]:
+                values[name] = saved[name]
+                sources[name] = "database"
+            else:
+                values[name] = ""
+                sources[name] = "unset"
+        values["LLM_TIMEOUT_SECONDS"] = environment["LLM_TIMEOUT_SECONDS"] or "30"
+        sources["LLM_TIMEOUT_SECONDS"] = (
+            "environment" if environment["LLM_TIMEOUT_SECONDS"] else "unset"
+        )
+        active = {source for source in sources.values() if source != "unset"}
+        if not active:
+            overall = "unset"
+        elif active == {"environment"}:
+            overall = "environment"
+        elif active == {"database"}:
+            overall = "database"
+        else:
+            overall = "mixed"
+        return {
+            "values": values,
+            "sources": sources,
+            "source": overall,
+            "saved": saved,
+            "updated_at": self._row()[3],
+        }
+
+    def view(self) -> dict[str, Any]:
+        resolved = self.resolved()
+        values = resolved["values"]
+        saved = resolved["saved"]
+        return {
+            "base_url": values["LLM_BASE_URL"],
+            "model": values["LLM_MODEL"],
+            "key_masked": mask_key(values["LLM_API_KEY"]),
+            "has_key": bool(values["LLM_API_KEY"]),
+            "updated_at": resolved["updated_at"],
+            "source": resolved["source"],
+            "sources": resolved["sources"],
+            "saved": {
+                "base_url": saved["LLM_BASE_URL"],
+                "model": saved["LLM_MODEL"],
+                "key_masked": mask_key(saved["LLM_API_KEY"]),
+                "has_key": bool(saved["LLM_API_KEY"]),
+            },
+            "timeout_seconds": values["LLM_TIMEOUT_SECONDS"],
         }
 
 
@@ -131,40 +191,30 @@ def settings_view() -> dict[str, Any]:
     return SettingsStore().view()
 
 
-def _overlay_env(view: dict[str, Any]) -> dict[str, str | None]:
-    sealed = SettingsStore()._row()[2]
-    saved: dict[str, str | None] = {}
-    for name, value in (
-        ("LLM_BASE_URL", view["base_url"]),
-        ("LLM_MODEL", view["model"]),
-        ("LLM_API_KEY", unseal(sealed) if sealed else ""),
-    ):
-        if value:
-            saved[name] = os.environ.get(name)
-            os.environ[name] = value
-    return saved
+def effective_config() -> ModelConfig:
+    """Resolve the live configuration at call time; never mutate os.environ."""
+    resolved = SettingsStore().resolved()
+    values = resolved["values"]
+    base_url = values["LLM_BASE_URL"]
+    model = values["LLM_MODEL"]
+    if not base_url or not model:
+        raise ModelNotConfigured("LLM_BASE_URL 与 LLM_MODEL 必须配置；未配置时不会生成正式结果")
+    return ModelConfig(
+        base_url=base_url.rstrip("/"),
+        model=model,
+        api_key=values["LLM_API_KEY"],
+        timeout=float(values["LLM_TIMEOUT_SECONDS"]),
+    )
 
 
 def probe_saved() -> dict[str, Any]:
-    view = settings_view()
-    if not view["base_url"]:
-        raise ModelNotConfigured("尚未保存模型地址")
-    previous = _overlay_env(view)
-    try:
-        result = probe_model()
-    finally:
-        for name, value in previous.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
+    cfg = effective_config()
+    result = probe_model(config=cfg)
     if result.get("status") == "failed":
         raise ModelError(str(result.get("detail", "probe failed")))
     return result
 
 
 def apply_env() -> None:
-    try:
-        _overlay_env(settings_view())
-    except (sqlite3.Error, OSError):
-        return
+    """Compatibility no-op: callers resolve the live config on every request."""
+    return None

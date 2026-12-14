@@ -17,6 +17,7 @@ jobs:
     env:
       ESSAY_GRADING_SYNTHETIC_EVIDENCE: evidence/synthetic-http-evidence.json
       ESSAY_GRADING_AGENT_EVIDENCE: evidence/agent-evidence.json
+      ESSAY_GRADING_TEST_EVIDENCE: evidence/test-evidence
       ESSAY_GRADING_DB: build/essay-grading.sqlite3
     steps:
       - name: Checkout
@@ -96,6 +97,25 @@ jobs:
           assert data["plan_sha256"] != data["final_sha256"]
           print("agent evidence ok", data["final_sha256"])
           PY
+      - name: Verify test evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("evidence/test-evidence")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert manifest["file_count"] == 15
+          assert manifest["mismatches"] == 0
+          assert len(manifest["files"]) == 15
+          assert all(len(row["sha256"]) == 64 for row in manifest["files"])
+          verify = json.loads((root / "manifest-verification.json").read_text(encoding="utf-8"))
+          assert verify["file_count"] == 15 and verify["mismatches"] == 0
+          tamper = json.loads((root / "tamper.json").read_text(encoding="utf-8"))
+          assert tamper["detected"] is True and tamper["mismatches"] == 1
+          live = json.loads((root / "live-byok.json").read_text(encoding="utf-8"))
+          assert all(live[key] is True for key in live if key != "observed")
+          print("test evidence ok", manifest["total_bytes"])
+          PY
       - name: Upload JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -116,6 +136,13 @@ jobs:
         with:
           name: agent-evidence-${{ matrix.python-version }}
           path: evidence/agent-evidence.json
+          if-no-files-found: warn
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.python-version }}
+          path: evidence/test-evidence
           if-no-files-found: warn
       - name: Doctor
         run: python -m essay_grading doctor

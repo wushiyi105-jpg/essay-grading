@@ -115,7 +115,6 @@ def create_review(case: dict[str, Any]) -> dict[str, Any]:
 
 @app.post("/agent/reviews")
 def create_agent_review(case: dict[str, Any]) -> dict[str, Any]:
-    ai_settings.apply_env()
     try:
         payload = engine.run_agent_review(case)
     except CaseValidationError as exc:
@@ -152,6 +151,14 @@ def get_review(review_id: str) -> dict[str, Any]:
         "title": payload["title"],
         "facts": payload["facts"],
         "output": payload["output"],
+        "original_output": payload.get("original_output"),
+        "model_output": payload.get("model_output"),
+        "edited": payload.get("edited", False),
+        "original_output_sha256": payload.get("original_output_sha256", ""),
+        "model_output_sha256": payload.get("model_output_sha256", ""),
+        "edited_output_sha256": payload.get("edited_output_sha256", ""),
+        "edit_log": payload.get("edit_log", []),
+        "edits": payload.get("edits", []),
         "scores": payload["facts"]["scores"],
         "counts": payload["facts"]["counts"],
         "structure": payload["facts"]["structure"],

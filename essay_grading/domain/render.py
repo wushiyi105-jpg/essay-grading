@@ -27,6 +27,12 @@ def render_sheet(payload: dict[str, Any]) -> str:
     lines.append(f"# 作文批注与修订稿 · {payload['title']}")
     lines.append("")
     lines.append(f"- 复核编号：`{payload['review_id']}`｜版本 v{payload['version']}")
+    lines.append(
+        f"- 原模型稿 `{payload['original_output_sha256'][:8]}`｜当前稿 "
+        f"`{payload['model_output_sha256'][:8]}`｜编辑终稿 "
+        f"`{payload.get('edited_output_sha256', '')[:8] or '—'}`"
+        f"｜编辑 {len(payload.get('edit_log', []))} 条"
+    )
     lines.append(f"- 文体/年级：{facts['genre']} / {facts['grade']}｜题目：{facts['prompt']}")
     lines.append(
         f"- 字数 {counts['words']}｜段落 {counts['paragraphs']}｜句子 {counts['sentences']}"

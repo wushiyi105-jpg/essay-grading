@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 - 2026-12-14
+
+- EG-R1：确认时从持久化 case 重建 draft、输入 SHA、硬事实正文/摘要与来源；B/C 阶段严格绑定，拒绝缺失或多余证据规划；证据轨迹逐工具重放，final 与原模型稿绑定；人工编辑独立保存原模型稿/SHA、四类终稿/SHA 与 before/after 日志，确认时按日志重放并重跑 18 门禁；Markdown 从可信事实与当前稿重渲染并校验成稿摘要。
+- EG-R2：设置改为逐字段实时解析，非空外部环境变量优先、空字段回退 SQLite；`apply_env()` 变为 no-op；`clear_key()` 只清保存值，不删除外部显式 Key；设置页显示整体/逐字段来源、生效值、保存值与脱敏 Key。
+- EG-R3：新增真实 HTTP 证据归档：双合法 base、Agent 多轮证据、合法编校、失败恢复、live BYOK、15 文件原始字节 manifest 与单字节篡改检测；CI 增加 `test-evidence` artifact 与独立校验。
+- 版本升 0.4.1，新增 `tests/test_hardening.py`、`tests/test_evidence.py`；不移动旧 tag。
+
 ## 0.4.0 - 2026-12-12
 
 - 阶段 C：7 个只读证据工具（总览、段落、句子、问题、维度、严重度、来源），观测带 SHA-256；

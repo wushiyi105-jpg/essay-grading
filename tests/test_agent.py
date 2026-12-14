@@ -176,7 +176,7 @@ def test_settings_mask_and_env_overlay(tmp_path, monkeypatch) -> None:
     assert "sk-test-abcd1234" not in json.dumps(view, ensure_ascii=False)
     try:
         ai_settings.apply_env()
-        assert model.config_from_env().model == "glm-4.6"
+        assert model.resolve_config().model == "glm-4.6"
     finally:
         for key, value in saved.items():
             if value is None:
